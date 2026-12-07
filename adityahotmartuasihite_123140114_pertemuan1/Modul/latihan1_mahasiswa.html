@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Latihan 1 & 2 - Data Mahasiswa (Validasi & LocalStorage)</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background-color: #f1f5f9;
+      color: #1e293b;
+      max-width: 720px;
+      margin: 40px auto;
+      padding: 0 20px;
+    }
+    .card {
+      background: #ffffff;
+      padding: 24px;
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+      margin-bottom: 24px;
+    }
+    h2 {
+      margin-top: 0;
+      font-size: 1.2rem;
+    }
+    .form-group {
+      margin-bottom: 14px;
+    }
+    label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 4px;
+      font-size: 0.9rem;
+    }
+    input, select {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      box-sizing: border-box;
+      font-size: 0.95rem;
+    }
+    .error {
+      color: #dc2626;
+      font-size: 0.82rem;
+      display: block;
+      margin-top: 4px;
+      min-height: 16px;
+    }
+    button {
+      background-color: #2563eb;
+      color: #ffffff;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #1d4ed8;
+    }
+    .btn-hapus {
+      background-color: #dc2626;
+      padding: 6px 10px;
+      font-size: 0.82rem;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+    }
+    th, td {
+      padding: 10px;
+      border-bottom: 1px solid #e2e8f0;
+      text-align: left;
+      font-size: 0.92rem;
+    }
+    th {
+      background-color: #f8fafc;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Form Input Data Mahasiswa</h2>
+    <form id="form-mahasiswa" novalidate>
+      <div class="form-group">
+        <label for="nim">NIM</label>
+        <input type="text" id="nim" placeholder="Contoh: 123140114">
+        <small class="error" id="err-nim"></small>
+      </div>
+      <div class="form-group">
+        <label for="nama">Nama Lengkap</label>
+        <input type="text" id="nama" placeholder="Minimal 3 karakter">
+        <small class="error" id="err-nama"></small>
+      </div>
+      <div class="form-group">
+        <label for="prodi">Program Studi</label>
+        <select id="prodi">
+          <option value="">-- Pilih Program Studi --</option>
+          <option value="Teknik Informatika">Teknik Informatika</option>
+          <option value="Sistem Informasi">Sistem Informasi</option>
+          <option value="Teknik Elektro">Teknik Elektro</option>
+        </select>
+        <small class="error" id="err-prodi"></small>
+      </div>
+      <button type="submit">Simpan Mahasiswa</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>Daftar Mahasiswa (Tersimpan di LocalStorage)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>No</th>
+          <th>NIM</th>
+          <th>Nama</th>
+          <th>Program Studi</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody id="tabel-mahasiswa"></tbody>
+    </table>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'latihan_mahasiswa_itera';
+    let daftarMahasiswa = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+
+    const form = document.getElementById('form-mahasiswa');
+    const inputNim = document.getElementById('nim');
+    const inputNama = document.getElementById('nama');
+    const inputProdi = document.getElementById('prodi');
+    const tbody = document.getElementById('tabel-mahasiswa');
+
+    function simpanData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(daftarMahasiswa));
+    }
+
+    function renderTabel() {
+      tbody.innerHTML = '';
+      if (daftarMahasiswa.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#64748b;">Belum ada data mahasiswa.</td></tr>';
+        return;
+      }
+
+      daftarMahasiswa.forEach((mhs, index) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${index + 1}</td>
+          <td>${mhs.nim}</td>
+          <td>${mhs.nama}</td>
+          <td>${mhs.prodi}</td>
+          <td><button type="button" class="btn-hapus" onclick="hapusMahasiswa(${index})">Hapus</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function hapusMahasiswa(index) {
+      daftarMahasiswa.splice(index, 1);
+      simpanData();
+      renderTabel();
+    }
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+
+      const nim = inputNim.value.trim();
+      const nama = inputNama.value.trim();
+      const prodi = inputProdi.value;
+
+      document.getElementById('err-nim').textContent = '';
+      document.getElementById('err-nama').textContent = '';
+      document.getElementById('err-prodi').textContent = '';
+
+      let valid = true;
+
+      if (!/^\d{9,}$/.test(nim)) {
+        document.getElementById('err-nim').textContent = 'NIM wajib berupa angka minimal 9 digit.';
+        valid = false;
+      }
+      if (nama.length < 3) {
+        document.getElementById('err-nama').textContent = 'Nama wajib diisi minimal 3 karakter.';
+        valid = false;
+      }
+      if (!prodi) {
+        document.getElementById('err-prodi').textContent = 'Silakan pilih program studi.';
+        valid = false;
+      }
+
+      if (!valid) return;
+
+      daftarMahasiswa.push({ nim, nama, prodi });
+      simpanData();
+      renderTabel();
+      form.reset();
+    });
+
+    renderTabel();
+  </script>
+</body>
+</html>
