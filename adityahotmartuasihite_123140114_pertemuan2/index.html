@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ITERA Student Hub — Personal Dashboard ES6+</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div>
+        <h1>ITERA Student Productivity Dashboard</h1>
+        <p>Personal Dashboard Mahasiswa Teknik Informatika — ES6+ OOP</p>
+      </div>
+      <div class="clock-box">
+        <div id="live-clock" class="clock-time">00:00:00</div>
+        <div id="live-date" class="clock-date">Memuat tanggal...</div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- BARIS WIDGET API ASINKRON -->
+    <section class="widgets-grid">
+      <article class="card widget-card">
+        <div class="widget-header">
+          <h2>Cuaca Kampus ITERA</h2>
+          <button type="button" id="btn-refresh-weather" class="btn-icon">Perbarui</button>
+        </div>
+        <div id="weather-content">
+          <p class="muted-text">Memuat cuaca ITERA...</p>
+        </div>
+      </article>
+
+      <article class="card widget-card">
+        <div class="widget-header">
+          <h2>Inspirasi Harian</h2>
+          <button type="button" id="btn-refresh-quote" class="btn-icon">Kutipan Baru</button>
+        </div>
+        <div id="quote-content">
+          <p class="muted-text">Mengambil kutipan motivasi...</p>
+        </div>
+      </article>
+    </section>
+
+    <!-- RINGKASAN STATISTIK -->
+    <section class="stats-grid">
+      <div class="stat-card">
+        <span class="stat-label">Total Agenda</span>
+        <strong id="stat-total" class="stat-value">0</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Belum Selesai</span>
+        <strong id="stat-active" class="stat-value text-amber">0</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Selesai</span>
+        <strong id="stat-done" class="stat-value text-green">0</strong>
+      </div>
+    </section>
+
+    <!-- AREA UTAMA: FORM TAMBAH/EDIT & DAFTAR AGENDA -->
+    <section class="workspace-grid">
+      <aside class="card">
+        <h2 id="form-heading">Tambah Agenda / Tugas</h2>
+        <form id="task-form" novalidate>
+          <div class="form-group">
+            <label for="task-title">Judul Tugas / Kegiatan</label>
+            <input
+              type="text"
+              id="task-title"
+              placeholder="Contoh: Tugas Praktikum PAW Pertemuan 2"
+              autocomplete="off"
+            >
+          </div>
+
+          <div class="form-group">
+            <label for="task-category">Kategori</label>
+            <select id="task-category">
+              <option value="Kuliah">Kuliah</option>
+              <option value="Praktikum">Praktikum</option>
+              <option value="Organisasi">Organisasi</option>
+              <option value="Pribadi">Pribadi</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="task-course">Mata Kuliah / Keterangan</label>
+            <input
+              type="text"
+              id="task-course"
+              placeholder="Contoh: Pengembangan Aplikasi Web"
+              autocomplete="off"
+            >
+          </div>
+
+          <div class="form-group">
+            <label for="task-deadline">Tenggat Waktu (Opsional)</label>
+            <input type="date" id="task-deadline">
+          </div>
+
+          <p id="form-error" class="error-text"></p>
+
+          <button type="submit" id="btn-submit-task" class="btn btn-primary btn-block">
+            + Tambah ke Dashboard
+          </button>
+          <button type="button" id="btn-cancel-edit" class="btn btn-secondary btn-block" hidden>
+            Batal Edit
+          </button>
+        </form>
+      </aside>
+
+      <section class="card">
+        <div class="list-toolbar">
+          <h2>Daftar Agenda & Tugas</h2>
+          <div class="toolbar-controls">
+            <select id="filter-status" aria-label="Filter Status">
+              <option value="all">Semua Status</option>
+              <option value="active">Belum Selesai</option>
+              <option value="completed">Selesai</option>
+            </select>
+            <select id="filter-category" aria-label="Filter Kategori">
+              <option value="all">Semua Kategori</option>
+              <option value="Kuliah">Kuliah</option>
+              <option value="Praktikum">Praktikum</option>
+              <option value="Organisasi">Organisasi</option>
+              <option value="Pribadi">Pribadi</option>
+            </select>
+            <button type="button" id="btn-load-sample" class="btn btn-outline">
+              + Impor Contoh Tugas (API)
+            </button>
+          </div>
+        </div>
+
+        <div id="task-list" class="task-list"></div>
+      </section>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>

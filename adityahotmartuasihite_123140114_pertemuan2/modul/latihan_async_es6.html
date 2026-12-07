@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Latihan Async Programming & ES6+ — Pertemuan 2</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+      max-width: 860px;
+      margin: 32px auto;
+      padding: 0 20px;
+    }
+    .card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    h2 {
+      margin-top: 0;
+      font-size: 1.1rem;
+    }
+    input {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      box-sizing: border-box;
+      margin-bottom: 12px;
+    }
+    button {
+      background: #2563eb;
+      color: #ffffff;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:disabled {
+      background: #94a3b8;
+      cursor: not-allowed;
+    }
+    .item {
+      padding: 10px 12px;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      margin-bottom: 8px;
+      background: #f8fafc;
+    }
+    .error-box {
+      background: #fef2f2;
+      color: #b91c1c;
+      border: 1px solid #fecaca;
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-size: 0.9rem;
+    }
+    .pagination {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 12px;
+    }
+  </style>
+</head>
+<body>
+  <!-- 1 & 2. Gabung Multi-Endpoint (Promise.all) + Retry Exponential Backoff -->
+  <div class="card">
+    <h2>1. Fetch Multi-Endpoint (Promise.all) & Retry Exponential Backoff</h2>
+    <button type="button" id="btn-multi">Muat Gabungan User & Post</button>
+    <div id="multi-result" style="margin-top: 12px;"></div>
+  </div>
+
+  <!-- 3, 4, 5, 6. Debounced Search + Async Pagination + Loading & Error Boundary -->
+  <div class="card">
+    <h2>2. Debounced Search & Async Pagination (JSONPlaceholder Posts)</h2>
+    <input type="text" id="search-post" placeholder="Ketik kata kunci judul post (debounce 400ms)...">
+    <div id="posts-container">Memuat data...</div>
+    <div class="pagination">
+      <button type="button" id="prev-page">Previous</button>
+      <span id="page-label">Halaman 1</span>
+      <button type="button" id="next-page">Next</button>
+    </div>
+  </div>
+
+  <script>
+    // Helper: Fetch dengan mekanisme Retry + Exponential Backoff
+    const fetchWithRetry = async (url, retries = 3, delay = 400) => {
+      for (let attempt = 1; attempt <= retries; attempt++) {
+        try {
+          const response = await fetch(url);
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          return await response.json();
+        } catch (err) {
+          if (attempt === retries) throw err;
+          await new Promise((resolve) => setTimeout(resolve, delay * 2 ** (attempt - 1)));
+        }
+      }
+    };
+
+    // Helper: Debounce function
+    const debounce = (fn, wait = 400) => {
+      let timerId;
+      return (...args) => {
+        clearTimeout(timerId);
+        timerId = setTimeout(() => fn(...args), wait);
+      };
+    };
+
+    // Bagian 1: Gabungkan data dari 2 endpoint sekaligus dengan Promise.all
+    const btnMulti = document.getElementById('btn-multi');
+    const multiResult = document.getElementById('multi-result');
+
+    btnMulti.addEventListener('click', async () => {
+      btnMulti.disabled = true;
+      multiResult.innerHTML = '<p>Loading data dari 2 endpoint...</p>';
+
+      try {
+        const [users, posts] = await Promise.all([
+          fetchWithRetry('https://jsonplaceholder.typicode.com/users?_limit=3'),
+          fetchWithRetry('https://jsonplaceholder.typicode.com/posts?_limit=3')
+        ]);
+
+        const combined = users.map((user, idx) => ({
+          author: user.name,
+          email: user.email,
+          latestPost: posts[idx]?.title || '-'
+        }));
+
+        multiResult.innerHTML = combined
+          .map(
+            ({ author, email, latestPost }) => `
+              <div class="item">
+                <strong>${author}</strong> (${email})<br>
+                <small>Post terbaru: ${latestPost}</small>
+              </div>
+            `
+          )
+          .join('');
+      } catch (error) {
+        multiResult.innerHTML = `<div class="error-box">Error Boundary: ${error.message}</div>`;
+      } finally {
+        btnMulti.disabled = false;
+      }
+    });
+
+    // Bagian 2: Debounced Search + Async Pagination
+    const searchInput = document.getElementById('search-post');
+    const postsContainer = document.getElementById('posts-container');
+    const btnPrev = document.getElementById('prev-page');
+    const btnNext = document.getElementById('next-page');
+    const pageLabel = document.getElementById('page-label');
+
+    let currentPage = 1;
+    let currentQuery = '';
+    const limit = 5;
+
+    const loadPosts = async () => {
+      postsContainer.innerHTML = '<p>Loading daftar post...</p>';
+      btnPrev.disabled = true;
+      btnNext.disabled = true;
+
+      try {
+        const queryParam = currentQuery ? `&q=${encodeURIComponent(currentQuery)}` : '';
+        const url = `https://jsonplaceholder.typicode.com/posts?_page=${currentPage}&_limit=${limit}${queryParam}`;
+        const data = await fetchWithRetry(url);
+
+        if (data.length === 0) {
+          postsContainer.innerHTML = '<p>Tidak ada data ditemukan.</p>';
+        } else {
+          postsContainer.innerHTML = data
+            .map(
+              ({ id, title, body }) => `
+                <div class="item">
+                  <strong>#${id} ${title}</strong>
+                  <p style="margin:4px 0 0;font-size:0.88rem;color:#475569;">${body}</p>
+                </div>
+              `
+            )
+            .join('');
+        }
+
+        pageLabel.textContent = `Halaman ${currentPage}`;
+        btnPrev.disabled = currentPage === 1;
+        btnNext.disabled = data.length < limit;
+      } catch (error) {
+        postsContainer.innerHTML = `<div class="error-box">Error Boundary: Gagal memuat post (${error.message})</div>`;
+      }
+    };
+
+    const handleDebouncedSearch = debounce((value) => {
+      currentQuery = value.trim();
+      currentPage = 1;
+      loadPosts();
+    }, 400);
+
+    searchInput.addEventListener('input', (e) => handleDebouncedSearch(e.target.value));
+
+    btnPrev.addEventListener('click', () => {
+      if (currentPage > 1) {
+        currentPage--;
+        loadPosts();
+      }
+    });
+
+    btnNext.addEventListener('click', () => {
+      currentPage++;
+      loadPosts();
+    });
+
+    loadPosts();
+  </script>
+</body>
+</html>
